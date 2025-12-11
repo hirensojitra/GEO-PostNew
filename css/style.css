@@ -525,6 +525,29 @@ input[type="file"] { display: none; }
 .icon-camera { font-size: 3rem; } /* Larger icon */
 .upload-label-text { font-weight: 700; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1.2px; } /* Bolder, larger */
 
+/* Search Box */
+.search-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.search-row input {
+    flex: 1;
+    border-radius: 12px; /* Match other inputs */
+}
+.search-trigger {
+    background-color: var(--secondary-container-color);
+    color: var(--on-secondary-container-color);
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+.search-trigger:hover {
+    background-color: var(--primary-container-color);
+    color: var(--on-primary-container-color);
+}
+
 /* Feature Details List */
 .feature-details {
     margin-top: 30px; /* More spacing */

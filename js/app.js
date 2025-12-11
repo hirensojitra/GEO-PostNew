@@ -47,6 +47,8 @@ const previewContainer = document.getElementById('previewContainer'); // New ref
 const galleryBtn = document.getElementById('galleryBtn');
 const cameraBtn = document.getElementById('cameraBtn');
 const installBtn = document.getElementById('installBtn');
+const searchBtn = document.getElementById('searchBtn'); // Search Button
+const searchInput = document.getElementById('searchInput'); // Search Input
 
 // Camera UI
 const cameraOverlay = document.getElementById('cameraOverlay');
@@ -103,6 +105,51 @@ if (galleryBtn) {
 
 if (cameraBtn) {
     cameraBtn.addEventListener('click', startCamera);
+}
+
+// Search Logic
+if (searchBtn) {
+    searchBtn.addEventListener('click', searchLocation);
+}
+// Allow 'Enter' key in search input
+if (searchInput) {
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchLocation();
+    });
+}
+
+function searchLocation() {
+    const query = searchInput.value.trim();
+    if (!query) return;
+
+    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; // Loading state
+
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`)
+        .then(res => res.json())
+        .then(data => {
+            searchBtn.innerHTML = '<i class="fas fa-search"></i>'; // Reset icon
+            
+            if (data && data.length > 0) {
+                const result = data[0];
+                const lat = parseFloat(result.lat).toFixed(6);
+                const lng = parseFloat(result.lon).toFixed(6);
+
+                inputs.lat.value = lat;
+                inputs.lng.value = lng;
+                
+                // Update UI
+                updateMapTile();
+                fetchAddress(lat, lng); // Get clean address details
+                render();
+            } else {
+                alert("Location not found. Please try a different query.");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            searchBtn.innerHTML = '<i class="fas fa-search"></i>';
+            alert("Search failed. Check internet connection.");
+        });
 }
 
 if (closeCameraBtn) closeCameraBtn.addEventListener('click', stopCamera);
