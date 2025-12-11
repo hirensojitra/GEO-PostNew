@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Author: Hiren Sojitra, hirensojitra007@gmail.com -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEO PostNew.in</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121212">
+    <meta name="author" content="Hiren Sojitra">
+    <meta name="email" content="hirensojitra007@gmail.com">
+    <meta name="description" content="GEO PostNew.in: Overlay GPS coordinates, addresses, and maps on your photos instantly. Privacy-first, offline-capable PWA.">
+    
+    <!-- Google Fonts for Material You feel (Roboto/Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Social Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- External Libs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="top-controls">
+    <button class="icon-btn" id="themeToggle" title="Toggle Theme">
+        <span id="themeIcon">☀️</span>
+    </button>
+</div>
+
+<div class="container">
+    <div class="preview" id="previewContainer">
+        <div class="empty-msg" id="emptyMsg">
+            <div class="empty-icon">📷</div>
+            <div>Select an image to start</div>
+        </div>
+        <canvas id="canvas" class="d-none"></canvas>
+    </div>
+
+    <!-- Bottom Sheet for Controls -->
+    <div class="bottom-sheet" id="controlsSheet">
+        <div class="sheet-handle"></div> <!-- Drag handle for mobile -->
+        <div class="sheet-content">
+            <div class="controls-header">
+                <h2><span class="brand-accent">GEO</span> PostNew.in</h2>
+                <div class="header-actions">
+                    <button class="icon-btn" id="installBtn" style="display: none;" title="Install App">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="icon-btn" id="aboutBtn" title="About">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="uploadContainer">
+                <div class="upload-actions">
+                    <!-- Live Camera Trigger -->
+                    <button id="cameraBtn" class="action-card camera-card">
+                        <div class="icon-wrapper"><i class="fas fa-camera"></i></div>
+                        <span class="action-label">Camera</span>
+                    </button>
+                    
+                    <!-- Gallery Trigger -->
+                    <button id="galleryBtn" class="action-card gallery-card">
+                        <input type="file" id="imgUpload" accept="image/*, .heic, .heif" hidden>
+                        <div class="icon-wrapper"><i class="fas fa-images"></i></div>
+                        <span class="action-label">Gallery</span>
+                    </button>
+                </div>
+
+                <div class="feature-details">
+                    <h3>App Features</h3>
+                    <ul>
+                        <li><i class="fas fa-map-marker-alt"></i> Auto-Detect Location</li>
+                        <li><i class="fas fa-file-image"></i> Supports HEIC, JPG, PNG</li>
+                        <li><i class="fas fa-map-marked-alt"></i> Real-time Map Preview</li>
+                        <li><i class="fas fa-moon"></i> Dark & Light Mode</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="dataContainer" class="d-none">
+                <div class="divider"><span>Location Data</span></div>
+                
+                <div id="step2Controls" class="collapsed">
+                    <div class="form-group">
+                        <button class="secondary pill-btn" id="getLocationBtn">
+                            <i class="fas fa-location-arrow"></i> Use Current Location
+                        </button>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Address Header</label>
+                        <input type="text" id="addrLine1" placeholder="e.g. Toda, Gujarat, India">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Detailed Address</label>
+                        <textarea id="addrLine2" rows="2" placeholder="e.g. M8xw+r39, District 365430"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group" style="flex:1">
+                            <label>Latitude</label>
+                            <input type="text" id="latInput" placeholder="21.70...">
+                        </div>
+                        <div class="form-group" style="flex:1">
+                            <label>Longitude</label>
+                            <input type="text" id="lngInput" placeholder="71.34...">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Date & Time</label>
+                        <input type="datetime-local" id="dateInput">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Overlay Position</label>
+                        <div class="select-wrapper">
+                            <select id="posInput">
+                                <option value="bottom-left">Bottom Left</option>
+                                <option value="bottom-right">Bottom Right</option>
+                                <option value="top-left">Top Left</option>
+                                <option value="top-right">Top Right</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="downloadBtn" class="pill-btn primary-btn">
+                        <i class="fas fa-share-alt"></i> Share / Download
+                    </button>
+                </div>
+            </div>
+            
+            <div id="aboutSection" class="about-card d-none">
+                <div class="about-header">
+                    <h3>About Author</h3>
+                    <div class="author-avatar">HS</div>
+                </div>
+                
+                <div class="social-list">
+                    <a href="https://www.facebook.com/SOJITRAHIREN" target="_blank" class="social-item fb">
+                        <i class="fab fa-facebook"></i>
+                        <span>Facebook</span>
+                    </a>
+                    <a href="https://github.com/hirensojitra" target="_blank" class="social-item gh">
+                        <i class="fab fa-github"></i>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://www.linkedin.com/in/sojitrahiren" target="_blank" class="social-item li">
+                        <i class="fab fa-linkedin"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Clear FAB -->
+<button class="fab" id="clearBtn" title="Reset / Clear">
+    <i class="fas fa-times"></i>
+</button>
+
+<!-- Custom JS -->
+<script src="js/app.js"></script>
+
+<!-- Camera Overlay -->
+<div id="cameraOverlay" class="d-none">
+    <video id="cameraFeed" autoplay playsinline></video>
+    <div class="camera-controls">
+        <button id="closeCameraBtn" class="icon-btn"><i class="fas fa-times"></i></button>
+        <button id="shutterBtn" class="shutter-btn"></button>
+        <button id="switchCameraBtn" class="icon-btn"><i class="fas fa-sync-alt"></i></button>
+    </div>
+</div>
+
+</body>
+</html>
