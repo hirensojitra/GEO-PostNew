@@ -117,17 +117,27 @@ if (switchCameraBtn) {
 
 async function startCamera() {
     try {
+        const videoElement = document.getElementById('cameraFeed'); // Re-query explicitly
+        const overlayElement = document.getElementById('cameraOverlay'); // Re-query explicitly
+
+        if (!videoElement) {
+            throw new Error("Video element 'cameraFeed' not found in DOM.");
+        }
+
         const constraints = {
             video: {
                 facingMode: useFrontCamera ? 'user' : 'environment'
             }
         };
         cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-        cameraFeed.srcObject = cameraStream;
-        cameraOverlay.classList.remove('d-none');
+        videoElement.srcObject = cameraStream;
+        overlayElement.classList.remove('d-none');
+        
+        // Update global reference if needed or just use local
+        // cameraFeed = videoElement; 
     } catch (err) {
-        console.error("Camera access denied or error:", err);
-        alert("Could not access camera. Please check permissions.");
+        console.error("Camera access error:", err);
+        alert(`Camera Error: ${err.name} - ${err.message}\n\nNote: Camera requires HTTPS or localhost.`);
         // Fallback to file input if live camera fails
         inputs.img.setAttribute('capture', 'environment');
         inputs.img.click();
@@ -143,16 +153,18 @@ function stopCamera() {
 }
 
 function capturePhoto() {
-    if (!cameraStream) return;
+    const videoElement = document.getElementById('cameraFeed'); // Re-query explicitly
+    
+    if (!cameraStream || !videoElement) return;
     
     // Create a temporary canvas to capture the frame
     const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = cameraFeed.videoWidth;
-    tempCanvas.height = cameraFeed.videoHeight;
+    tempCanvas.width = videoElement.videoWidth;
+    tempCanvas.height = videoElement.videoHeight;
     const tempCtx = tempCanvas.getContext('2d');
     
     // Draw video frame to canvas
-    tempCtx.drawImage(cameraFeed, 0, 0, tempCanvas.width, tempCanvas.height);
+    tempCtx.drawImage(videoElement, 0, 0, tempCanvas.width, tempCanvas.height);
     
     // Convert to URL and load
     const dataUrl = tempCanvas.toDataURL('image/jpeg');
