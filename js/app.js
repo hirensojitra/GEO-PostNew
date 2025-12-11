@@ -334,7 +334,7 @@ function resetApp() {
     ctx.clearRect(0, 0, canvas.width, canvas.height); 
     
     // Reset placeholder text
-    inputs.msg.textContent = "Select an image to start";
+    inputs.msg.innerHTML = '<div class="empty-icon">📷</div><div>Select an image to start</div>';
     
     setView('initial'); // Use centralized helper
 }
