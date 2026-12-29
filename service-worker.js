@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geo-post-v1';
+const CACHE_NAME = 'geo-post-v2';
 const ASSETS = [
     '/',
     '/index.html',
@@ -19,8 +19,27 @@ self.addEventListener('install', (e) => {
 
 // Fetch Event
 self.addEventListener('fetch', (e) => {
+    if (e.request.method !== 'GET') return;
+
     e.respondWith(
-        caches.match(e.request)
-            .then((response) => response || fetch(e.request))
+        fetch(e.request)
+            .then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                }
+                return response;
+            })
+            .catch(() => caches.match(e.request))
+    );
+});
+
+self.addEventListener('activate', (e) => {
+    e.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+            ))
+            .then(() => self.clients.claim())
     );
 });

@@ -49,6 +49,8 @@ const cameraBtn = document.getElementById('cameraBtn');
 const installBtn = document.getElementById('installBtn');
 const searchBtn = document.getElementById('searchBtn'); // Search Button
 const searchInput = document.getElementById('searchInput'); // Search Input
+const searchResults = document.getElementById('searchResults');
+const searchStatus = document.getElementById('searchStatus');
 
 // Camera UI
 const cameraOverlay = document.getElementById('cameraOverlay');
@@ -76,6 +78,8 @@ const inputs = {
 let currentImg = null;
 let mapTileImg = null; 
 let deferredPrompt;
+let searchTimer = null;
+let searchController = null;
 
 // PWA Install Logic
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -113,8 +117,27 @@ if (searchBtn) {
 }
 // Allow 'Enter' key in search input
 if (searchInput) {
-    searchInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') searchLocation();
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            searchLocation();
+        }
+        if (e.key === 'Escape') {
+            hideSearchResults();
+        }
+    });
+    searchInput.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        const query = searchInput.value.trim();
+        if (query.length < 3) {
+            hideSearchResults();
+            searchStatus.textContent = '';
+            return;
+        }
+        searchTimer = window.setTimeout(() => searchSuggestions(query), 400);
+    });
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-box-wrapper')) hideSearchResults();
     });
 }
 
@@ -123,33 +146,89 @@ function searchLocation() {
     if (!query) return;
 
     searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; // Loading state
+    searchBtn.disabled = true;
+    searchStatus.textContent = 'Searching...';
 
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`)
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`)
         .then(res => res.json())
         .then(data => {
             searchBtn.innerHTML = '<i class="fas fa-search"></i>'; // Reset icon
+            searchBtn.disabled = false;
             
             if (data && data.length > 0) {
                 const result = data[0];
-                const lat = parseFloat(result.lat).toFixed(6);
-                const lng = parseFloat(result.lon).toFixed(6);
-
-                inputs.lat.value = lat;
-                inputs.lng.value = lng;
-                
-                // Update UI
-                updateMapTile();
-                fetchAddress(lat, lng); // Get clean address details
-                render();
+                applySearchResult(result);
+                searchStatus.textContent = `${data.length} result${data.length === 1 ? '' : 's'} found`;
             } else {
-                alert("Location not found. Please try a different query.");
+                searchStatus.textContent = 'Location not found. Try a more specific place.';
+                hideSearchResults();
             }
         })
         .catch(err => {
             console.error(err);
             searchBtn.innerHTML = '<i class="fas fa-search"></i>';
-            alert("Search failed. Check internet connection.");
+            searchBtn.disabled = false;
+            searchStatus.textContent = 'Search failed. Check your connection.';
         });
+}
+
+async function searchSuggestions(query) {
+    if (searchController) searchController.abort();
+    searchController = new AbortController();
+    searchStatus.textContent = 'Searching...';
+
+    try {
+        const response = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
+            { signal: searchController.signal }
+        );
+        const data = await response.json();
+        if (!Array.isArray(data) || data.length === 0) {
+            hideSearchResults();
+            searchStatus.textContent = 'No matching places';
+            return;
+        }
+
+        searchResults.innerHTML = '';
+        data.forEach((result) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'search-result';
+            button.setAttribute('role', 'option');
+            button.textContent = result.display_name;
+            button.addEventListener('click', () => {
+                searchInput.value = result.display_name;
+                applySearchResult(result);
+                hideSearchResults();
+                searchStatus.textContent = 'Location selected';
+            });
+            searchResults.appendChild(button);
+        });
+        searchResults.classList.remove('d-none');
+        searchInput.setAttribute('aria-expanded', 'true');
+        searchStatus.textContent = `${data.length} matching place${data.length === 1 ? '' : 's'}`;
+    } catch (err) {
+        if (err.name !== 'AbortError') {
+            searchStatus.textContent = 'Search failed. Check your connection.';
+        }
+    }
+}
+
+function applySearchResult(result) {
+    const lat = parseFloat(result.lat).toFixed(6);
+    const lng = parseFloat(result.lon).toFixed(6);
+    inputs.lat.value = lat;
+    inputs.lng.value = lng;
+    inputs.addr1.value = result.display_name.split(',').slice(0, 2).join(', ');
+    inputs.addr2.value = result.display_name;
+    updateMapTile();
+    fetchAddress(lat, lng);
+    render();
+}
+
+function hideSearchResults() {
+    if (searchResults) searchResults.classList.add('d-none');
+    if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
 }
 
 if (closeCameraBtn) closeCameraBtn.addEventListener('click', stopCamera);
@@ -240,6 +319,26 @@ aboutBtn.addEventListener('click', toggleAbout);
 inputs.btnGeo.addEventListener('click', getGPS);
 inputs.btnDown.addEventListener('click', download);
 
+canvas.addEventListener('pointerdown', (event) => {
+    if (!currentImg) return;
+    canvas.setPointerCapture(event.pointerId);
+    moveOverlayToPointer(event);
+});
+canvas.addEventListener('pointermove', (event) => {
+    if (!currentImg || !canvas.hasPointerCapture(event.pointerId)) return;
+    moveOverlayToPointer(event);
+});
+
+function moveOverlayToPointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    const relativeX = (event.clientX - rect.left) / rect.width;
+    const relativeY = (event.clientY - rect.top) / rect.height;
+    const horizontal = relativeX < 0.5 ? 'left' : 'right';
+    const vertical = relativeY < 0.5 ? 'top' : 'bottom';
+    inputs.pos.value = `${vertical}-${horizontal}`;
+    render();
+}
+
 // --- Centralized View State Management ---
 // viewState can be: 'initial', 'editing', 'about'
 function setView(viewState) {
@@ -294,6 +393,7 @@ function setView(viewState) {
 }
 
 // Initial State
+if (!inputs.date.value) inputs.date.value = toLocalDateTime(new Date());
 updateMapTile(); 
 setView('initial');
 
@@ -312,6 +412,13 @@ function handleImageUpload(e) {
         inputs.msg.textContent = "Converting HEIC...";
         inputs.msg.style.display = 'block';
         
+        if (typeof heic2any !== 'function') {
+            alert("HEIC conversion is unavailable. Please choose a JPG or PNG image.");
+            inputs.msg.innerHTML = '<div class="empty-icon">📷</div><div>Select an image to start</div>';
+            setView('initial');
+            return;
+        }
+
         heic2any({
             blob: file,
             toType: "image/jpeg",
@@ -338,6 +445,7 @@ function handleImageUpload(e) {
 }
 
 function extractLocation(file) {
+    if (typeof EXIF === 'undefined') return;
     EXIF.getData(file, function() {
         const latTags = EXIF.getTag(this, "GPSLatitude");
         const latRef = EXIF.getTag(this, "GPSLatitudeRef");
@@ -369,10 +477,16 @@ function loadImage(src) {
     const img = new Image();
     img.onload = () => {
         currentImg = img;
+        if (!inputs.date.value) inputs.date.value = toLocalDateTime(new Date());
         setView('editing'); // Use centralized helper
         render();
     };
     img.src = src;
+}
+
+function toLocalDateTime(date) {
+    const offset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function resetApp() {
@@ -617,30 +731,44 @@ function render() {
 
     function download() {
         if (!currentImg) return;
-        
-        // Use higher quality for export
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
-        
-        // Convert DataURL to Blob for sharing
-        fetch(dataUrl)
-        .then(res => res.blob())
-        .then(blob => {
-            const file = new File([blob], `Geotag_${Date.now()}.jpg`, { type: 'image/jpeg' });
-            
-            // Check for Web Share API support
-            if (navigator.share && navigator.canShare({ files: [file] })) {
-                navigator.share({
-                    files: [file],
-                    title: 'Geotagged Photo',
-                    text: 'Photo processed with GEO PostNew.in'
-                })
-                .catch(err => console.log('Share failed or canceled', err));
-            } else {
-                // Fallback to Download
-                const link = document.createElement('a');
-                link.download = `Geotag_${Date.now()}.jpg`;
-                link.href = dataUrl;
-                link.click();
+
+        inputs.btnDown.disabled = true;
+        inputs.btnDown.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing...';
+
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                inputs.btnDown.disabled = false;
+                inputs.btnDown.innerHTML = '<i class="fas fa-share-alt"></i> Share / Download';
+                searchStatus.textContent = 'Could not prepare the image.';
+                return;
             }
-        });
+
+            const file = new File([blob], `Geotag_${Date.now()}.jpg`, { type: 'image/jpeg' });
+            const shareData = {
+                files: [file],
+                title: 'Geotagged Photo',
+                text: 'Photo processed with GEO PostNew.in'
+            };
+
+            const finish = () => {
+                inputs.btnDown.disabled = false;
+                inputs.btnDown.innerHTML = '<i class="fas fa-share-alt"></i> Share / Download';
+            };
+
+            if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
+                navigator.share(shareData)
+                    .catch((err) => {
+                        if (err.name !== 'AbortError') console.error('Share failed:', err);
+                    })
+                    .finally(finish);
+            } else {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = file.name;
+                link.href = url;
+                link.click();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                finish();
+            }
+        }, 'image/jpeg', 0.95);
     }
