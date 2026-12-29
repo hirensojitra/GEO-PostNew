@@ -64,13 +64,13 @@
             <div id="uploadContainer">
                 <div class="upload-actions">
                     <!-- Live Camera Trigger -->
-                    <!-- <button id="cameraBtn" class="action-card camera-card">
+                    <button id="cameraBtn" class="action-card camera-card" type="button" aria-label="Open live camera">
                         <div class="icon-wrapper"><i class="fas fa-camera"></i></div>
                         <span class="action-label">Camera</span>
-                    </button> -->
+                    </button>
                     
                     <!-- Gallery Trigger -->
-                    <button id="galleryBtn" class="action-card gallery-card">
+                    <button id="galleryBtn" class="action-card gallery-card" type="button" aria-label="Choose image from gallery">
                         <input type="file" id="imgUpload" accept="image/*, .heic, .heif" hidden>
                         <div class="icon-wrapper"><i class="fas fa-images"></i></div>
                         <span class="action-label">Gallery</span>
@@ -100,9 +100,11 @@
                     <!-- Search Box -->
                     <div class="form-group search-box-wrapper">
                         <div class="search-row">
-                            <input type="text" id="searchInput" placeholder="Search places (e.g. London)...">
-                            <button id="searchBtn" class="icon-btn search-trigger"><i class="fas fa-search"></i></button>
+                                <input type="text" id="searchInput" placeholder="Search places (e.g. London)..." autocomplete="off" aria-controls="searchResults" aria-expanded="false">
+                                <button id="searchBtn" class="icon-btn search-trigger" type="button" aria-label="Search location"><i class="fas fa-search"></i></button>
                         </div>
+                            <div id="searchResults" class="search-results d-none" role="listbox"></div>
+                            <div id="searchStatus" class="search-status" role="status" aria-live="polite"></div>
                     </div>
 
                     <div class="form-group">

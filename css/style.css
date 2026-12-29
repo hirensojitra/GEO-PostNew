@@ -479,6 +479,8 @@ canvas {
     border-radius: 16px;
     object-fit: contain;
     margin-top: 20px;
+    touch-action: none;
+    cursor: move;
 }
 
 .empty-msg { 
@@ -534,6 +536,46 @@ input[type="file"] { display: none; }
 .search-row input {
     flex: 1;
     border-radius: 12px; /* Match other inputs */
+}
+.search-box-wrapper {
+    position: relative;
+}
+.search-results {
+    position: absolute;
+    left: 0;
+    right: 62px;
+    top: 66px;
+    z-index: 20;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--outline-color);
+    border-radius: 12px;
+    background: var(--surface-color);
+    box-shadow: 0 8px 24px var(--shadow-color);
+}
+.search-result {
+    width: 100%;
+    border-radius: 0;
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--on-surface-color);
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0;
+    box-shadow: none;
+    white-space: normal;
+}
+.search-result:not(:last-child) {
+    border-bottom: 1px solid var(--surface-variant-color);
+}
+.search-result:hover {
+    background: var(--surface-variant-color);
+}
+.search-status {
+    min-height: 16px;
+    margin-top: 6px;
+    color: var(--on-surface-variant-color);
+    font-size: 0.78rem;
 }
 .search-trigger {
     background-color: var(--secondary-container-color);
